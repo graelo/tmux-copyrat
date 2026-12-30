@@ -100,6 +100,15 @@ Assign hints starting from the bottom of the screen.
 .BR \-u ", " \-\-unique\-hint
 Assign the same hint to identical text spans.
 .TP
+.B \-\-natural\-hints
+Enable opt-in natural-hint mode, also available as
+.BR @copyrat\-natural\-hints .
+A unique printable ASCII leading character can be used as a one-character hint.
+Generated-hint mode remains the default. Collisions and ineligible leads use
+generated hints. If capacity is limited, only the minimum necessary natural
+hints are revoked before considering the longest alphabet. Natural hints omit
+surround decorations. An explicit CLI flag overrides a false tmux option.
+.TP
 .BR \-w ", " \-\-focus\-wrap\-around
 Wrap focus navigation at first/last span.
 .SS Hint Appearance

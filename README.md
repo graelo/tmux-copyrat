@@ -77,6 +77,21 @@ also paste into the active pane.
 Multi-select mode adds <kbd>Tab</kbd> (toggle focused span) and <kbd>Enter</kbd>
 (confirm selection). See [CONFIGURATION.md].
 
+### Natural hints (opt-in)
+
+Generated-hint mode remains the default. To use a match's unique leading
+character as its hint instead, enable natural-hint mode:
+
+```tmux
+set -g @copyrat-natural-hints "true"
+```
+
+The standalone binaries accept `--natural-hints`. Natural hints are one
+printable ASCII character; collisions, reserved keys, uppercase leads, and
+ambiguous graphemes use generated hints. If natural hints reduce capacity,
+Copyrat revokes only as many as needed before considering the `longest`
+alphabet. See [CONFIGURATION.md] for details.
+
 ## Standalone Binary
 
 `copyrat` reads from stdin and writes the selected span to stdout:

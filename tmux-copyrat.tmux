@@ -163,6 +163,9 @@ setup_option "reverse" "true"
 # Keep the same hint for identical spans
 setup_option "unique-hint" "true"
 
+# Use a unique leading character from each match as its hint when possible
+setup_option "natural-hints" "false"
+
 # Move focus back to first/last span when reaching the end
 setup_option "focus-wrap-around" "false"
 
@@ -205,6 +208,7 @@ clipboard_exe=$(tmux show-option -gv @copyrat-clipboard-exe)
 alphabet=$(tmux show-option -gv @copyrat-alphabet)
 reverse=$(tmux show-option -gv @copyrat-reverse)
 unique_hint=$(tmux show-option -gv @copyrat-unique-hint)
+natural_hints=$(tmux show-option -gv @copyrat-natural-hints)
 focus_wrap_around=$(tmux show-option -gv @copyrat-focus-wrap-around)
 hint_alignment=$(tmux show-option -gv @copyrat-hint-alignment)
 hint_style=$(tmux show-option -gv @copyrat-hint-style)
@@ -239,6 +243,10 @@ build_common_options() {
 
     if [[ "$unique_hint" == "true" ]]; then
         opts+=" --unique-hint"
+    fi
+
+    if [[ "$natural_hints" == "true" ]]; then
+        opts+=" --natural-hints"
     fi
 
     if [[ "$focus_wrap_around" == "true" ]]; then
