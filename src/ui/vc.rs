@@ -573,7 +573,7 @@ impl<'a> ViewController<'a> {
             // trailing edge.
             let offset = match self.hint_alignment {
                 HintAlignment::Leading => 0,
-                HintAlignment::Trailing => text.len() - span.hint.len(),
+                HintAlignment::Trailing => trailing_hint_offset(text, &span.hint),
             };
 
             ViewController::render_span_hint(
@@ -958,6 +958,12 @@ fn display_width(s: &str, tab_width: usize) -> usize {
     col
 }
 
+/// Compute a trailing hint offset without underflowing when the hint is wider
+/// than its match. Both values are terminal columns, not UTF-8 byte counts.
+fn trailing_hint_offset(text: &str, hint: &str) -> usize {
+    display_width(text, DEFAULT_TAB_WIDTH).saturating_sub(display_width(hint, DEFAULT_TAB_WIDTH))
+}
+
 /// Compute each line's actual y position and size if displayed in a terminal of width
 /// `term_width`.
 fn compute_wrapped_lines(lines: &[&str], term_width: u16) -> Vec<WrappedLine> {
@@ -1009,6 +1015,14 @@ enum Event {
 mod tests {
     use super::*;
     use crate::{textbuf::alphabet, ui::colors};
+
+    #[test]
+    fn trailing_hint_offset_handles_wide_hints_and_unicode() {
+        assert_eq!(trailing_hint_offset("x", "ab"), 0);
+        assert_eq!(trailing_hint_offset("abc", "a"), 2);
+        assert_eq!(trailing_hint_offset("éé", "a"), 1);
+        assert_eq!(trailing_hint_offset("é", "ab"), 0);
+    }
 
     #[test]
     fn test_render_all_lines() {
