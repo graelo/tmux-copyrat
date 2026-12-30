@@ -85,7 +85,9 @@ set -g @copyrat-clipboard-exe "xsel --clipboard --input"
 ## Color Configuration
 
 Colors support standard names (`black`, `red`, `blue`, etc.), bright variants
-(`bright-red`, `bright-blue`), or `none` for transparency.
+(`bright-red`, `bright-blue`), or `none` for the terminal's default foreground
+or background color. `none` resets the selected color; it does not preserve
+ANSI colors from the original pane.
 
 ```tmux
 # Base text (unmatched areas)

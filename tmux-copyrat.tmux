@@ -121,7 +121,8 @@ tmux bind-key "${keyswitch_history}" switch-client -T "${keytable_history}"
 #
 # Color options
 #
-# For transparency, use "none" (the terminal default color)
+# Use "none" for the terminal default color. This resets the corresponding
+# foreground/background color instead of preserving captured pane colors.
 # For the 8 base colors, use: black, red, green, yellow, blue, magenta, cyan, white
 # For bright versions of the base colors, prefix with "bright-"
 # e.g. bright-red, bright-green, bright-yellow, bright-blue, bright-magenta,
