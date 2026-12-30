@@ -8,6 +8,16 @@ and this project adheres to
 
 ## [Unreleased]
 
+### Added
+
+- Add `prefix + t + ?` and `prefix + T + ?` help bindings listing active
+  pattern bindings and their descriptions, including user-defined bindings
+
+### Changed
+
+- Raise the minimum supported tmux version from 3.0 to 3.1 for key-binding
+  descriptions
+
 ## [0.9.2] - 2026-12-06
 
 ### Changed

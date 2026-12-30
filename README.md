@@ -4,7 +4,7 @@
 [![rustc 1.95+](https://img.shields.io/badge/rustc-1.95+-blue.svg)](https://rust-lang.github.io/rfcs/2495-min-rust-version.html)
 [![edition 2024](https://img.shields.io/badge/edition-2024-blue.svg)](https://doc.rust-lang.org/edition-guide/rust-2024/index.html)
 [![crate](https://img.shields.io/crates/v/copyrat.svg)](https://crates.io/crates/copyrat)
-[![tmux 3.0+](https://img.shields.io/badge/tmux-3.0+-blue.svg)](https://tmux.github.io)
+[![tmux 3.1+](https://img.shields.io/badge/tmux-3.1+-blue.svg)](https://tmux.github.io)
 
 ## Name
 
@@ -52,6 +52,10 @@ copyable hints:
 | <kbd>6</kbd>     | IPv6 addresses                          |
 | <kbd>space</kbd> | all patterns                            |
 | <kbd>/</kbd>     | custom regex (prompted)                 |
+| <kbd>?</kbd>     | pattern help                            |
+
+Press <kbd>prefix</kbd> + <kbd>t</kbd> + <kbd>?</kbd> (or <kbd>T</kbd>) to list
+the active pattern bindings and their descriptions, including custom bindings.
 
 ## Runtime Controls
 

@@ -2,7 +2,7 @@
 
 ## Prerequisites
 
-- [tmux](https://tmux.github.io) 3.0+
+- [tmux](https://tmux.github.io) 3.1+
 - `curl` or `wget` (for automatic binary download)
 
 ## TPM (recommended)

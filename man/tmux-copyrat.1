@@ -13,6 +13,8 @@ is a tmux plugin that scans the active pane for text matching named patterns
 each match, and copies the selected span to the tmux buffer or system
 clipboard.
 .PP
+The tmux plugin requires tmux 3.1 or later.
+.PP
 The
 .B init
 subcommand prints the tmux plugin script to stdout.
@@ -206,7 +208,17 @@ v;version numbers
 6;IPv6 addresses
 Space;all patterns
 /;custom regex (prompted)
+?;show available patterns
 .TE
+.PP
+The
+.B ?
+key lists the active pattern bindings and their descriptions, including
+user-defined bindings. Bindings using
+.B pattern\-name
+show the pattern name. Bindings using
+.B custom\-pattern
+show the configured regex.
 .SH RUNTIME CONTROLS
 .TS
 tab(;);
