@@ -665,6 +665,9 @@ impl<'a> ViewController<'a> {
         } else {
             Some(match self.hint_alignment {
                 HintAlignment::Leading => 0,
+                HintAlignment::Trailing if text.contains('\t') => {
+                    trailing_hint_offset_for_width(self.span_display_width(span), &span.hint)
+                }
                 HintAlignment::Trailing => trailing_hint_offset(text, &span.hint),
             })
         };
@@ -1058,7 +1061,12 @@ fn display_width(s: &str, tab_width: usize) -> usize {
 /// Compute a trailing hint offset without underflowing when the hint is wider
 /// than its match. Both values are terminal columns, not UTF-8 byte counts.
 fn trailing_hint_offset(text: &str, hint: &str) -> usize {
-    display_width(text, DEFAULT_TAB_WIDTH).saturating_sub(display_width(hint, DEFAULT_TAB_WIDTH))
+    trailing_hint_offset_for_width(display_width(text, DEFAULT_TAB_WIDTH), hint)
+}
+
+/// Variant for callers that already measured the match at its screen position.
+fn trailing_hint_offset_for_width(text_width: usize, hint: &str) -> usize {
+    text_width.saturating_sub(display_width(hint, DEFAULT_TAB_WIDTH))
 }
 
 /// Compute each line's actual y position and size if displayed in a terminal of width
@@ -1166,6 +1174,31 @@ mod tests {
         assert_eq!(trailing_hint_offset("abc", "a"), 2);
         assert_eq!(trailing_hint_offset("éé", "a"), 1);
         assert_eq!(trailing_hint_offset("é", "ab"), 0);
+    }
+
+    #[test]
+    fn generated_trailing_hint_uses_the_spans_screen_position() {
+        let lines = ["Z", "1234567\tXabcdefY"];
+        let alphabet = alphabet::Alphabet("abc".to_string());
+        let custom = [CustomPattern::from_str(r"(Z|\tX|Y)").unwrap()];
+        let model = textbuf::Model::new(&lines, &alphabet, false, &[], &custom, false, false);
+        let colors = test_colors();
+        let alignment = HintAlignment::Trailing;
+        let ui = test_ui(&model, &colors, &alignment, None, 80);
+
+        assert_eq!(model.spans[1].text, "\tX");
+        assert_eq!(model.spans[1].hint, "b");
+        assert_eq!(ui.span_display_width(&model.spans[1]), 2);
+
+        let mut writer = vec![];
+        ui.render_span(&mut writer, 1, SpanState::Normal);
+        let output = String::from_utf8(writer).unwrap();
+
+        // The capture starts at column 7 and is two columns wide on screen.
+        // Its one-column trailing hint belongs over X at column 8 (Goto x=9),
+        // not over Y at column 15.
+        assert!(output.contains(&cursor::Goto(9, 2).to_string()));
+        assert!(!output.contains(&cursor::Goto(16, 2).to_string()));
     }
 
     #[test]
