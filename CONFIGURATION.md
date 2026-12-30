@@ -152,6 +152,17 @@ The search area is determined by which keyswitch you use:
 - `prefix + t + <key>` - searches the visible pane area
 - `prefix + T + <key>` - searches the entire scrollback history
 
+### Pattern Help
+
+With the default keyswitches, press `prefix + t + ?` or `prefix + T + ?` to list
+the active pattern bindings and their descriptions. Substitute your configured
+`@copyrat-keyswitch` and `@copyrat-keyswitch-history` if you changed them. The
+list includes default bindings and additions or overrides made with
+`@copyrat-bind-*`; removed bindings disappear from the list.
+
+Bindings using `pattern-name` show the pattern name. Bindings using
+`custom-pattern` show the configured regex.
+
 ### Output Destination
 
 By default, selections are copied to the tmux buffer. You can change this to

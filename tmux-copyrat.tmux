@@ -281,11 +281,13 @@ build_common_options() {
 # $2: capture_region (visible-area or entire-history)
 # $3: key to bind
 # $4: pattern argument
+# $5: description
 setup_pattern_binding () {
     local target_keytable="$1"
     local capture_region="$2"
     local key="$3"
     local pattern_arg="$4"
+    local description="$5"
 
     # Handle new user syntax: "pattern-name xxx" or "custom-pattern xxx"
     local value
@@ -301,17 +303,28 @@ setup_pattern_binding () {
     # The default window name `[copyrat]` has to be single quoted because it is
     # interpreted by the shell when launched by tmux.
     # Tip: append  2>>/tmp/tmux-copyrat.log  to capture crash output for debugging.
-    tmux bind-key -T "${target_keytable}" "${key}" new-window -d -n "${window_name}" "${BINARY} run --window-name '${window_name}' --clipboard-exe '${clipboard_exe}' ${common_opts} ${pattern_arg}"
+    tmux bind-key -N "${description}" -T "${target_keytable}" "${key}" new-window -d -n "${window_name}" "${BINARY} run --window-name '${window_name}' --clipboard-exe '${clipboard_exe}' ${common_opts} ${pattern_arg}"
 }
 
 # Setup pattern bindings for both keytables (visible-area and entire-history)
 # $1: key to bind
 # $2: pattern argument
+# $3: description
 setup_pattern_bindings () {
     local key="$1"
     local pattern_arg="$2"
-    setup_pattern_binding "$keytable" "visible-area" "$key" "$pattern_arg"
-    setup_pattern_binding "$keytable_history" "entire-history" "$key" "$pattern_arg"
+    local description="$3"
+    setup_pattern_binding "$keytable" "visible-area" "$key" "$pattern_arg" "$description"
+    setup_pattern_binding "$keytable_history" "entire-history" "$key" "$pattern_arg" "$description"
+}
+
+# Setup a help binding for a specific keytable
+# $1: keytable name
+# $2: keyswitch
+setup_help_binding () {
+    local target_keytable="$1"
+    local keyswitch="$2"
+    tmux bind-key -N "show available patterns" -T "${target_keytable}" "?" list-keys -N -T "${target_keytable}" -P "prefix + ${keyswitch} +"
 }
 
 # Process user-defined bindings from @copyrat-bind-* options
@@ -327,8 +340,17 @@ setup_user_bindings() {
         pattern=$(tmux show-option -gv "$option" 2>/dev/null)
 
         if [[ -n "$pattern" ]]; then
+            local description
+            if [[ "$pattern" == "pattern-name "* ]]; then
+                description="${pattern#pattern-name }"
+            elif [[ "$pattern" == "custom-pattern "* ]]; then
+                description="custom regex: ${pattern#custom-pattern }"
+            else
+                description="$pattern"
+            fi
+
             # Create/override binding for both keytables
-            setup_pattern_bindings "$key" "$pattern"
+            setup_pattern_bindings "$key" "$pattern" "$description"
         else
             # Remove binding (unbind key) from both keytables
             tmux unbind-key -T "${keytable}" "$key" 2>/dev/null || true
@@ -338,45 +360,49 @@ setup_user_bindings() {
 }
 
 # prefix + t/T + a searches for command-line arguments
-setup_pattern_bindings "a" "--pattern-name command-line-args"
+setup_pattern_bindings "a" "--pattern-name command-line-args" "command-line args"
 # prefix + t/T + c searches for hex colors #aa00f5
-setup_pattern_bindings "c" "--pattern-name hexcolor"
+setup_pattern_bindings "c" "--pattern-name hexcolor" "hex color codes"
 # prefix + t/T + d searches for dates or datetimes
-setup_pattern_bindings "d" "--pattern-name datetime"
+setup_pattern_bindings "d" "--pattern-name datetime" "dates / datetimes"
 # prefix + t/T + D searches for docker shas
-setup_pattern_bindings "D" "--pattern-name docker"
+setup_pattern_bindings "D" "--pattern-name docker" "Docker/Podman IDs"
 # prefix + t/T + e searches for email addresses (see https://www.regular-expressions.info/email.html)
-setup_pattern_bindings "e" "--pattern-name email"
+setup_pattern_bindings "e" "--pattern-name email" "email addresses"
 # prefix + t/T + G searches for any string of 4+ digits
-setup_pattern_bindings "G" "--pattern-name digits"
+setup_pattern_bindings "G" "--pattern-name digits" "4+ digit strings"
 # prefix + t/T + h searches for SHA1/2 short or long hashes
-setup_pattern_bindings "h" "--pattern-name sha"
+setup_pattern_bindings "h" "--pattern-name sha" "SHA-1/SHA-2 hashes"
 # prefix + t/T + m searches for Markdown URLs [...](matched.url)
-setup_pattern_bindings "m" "--pattern-name markdown-url"
+setup_pattern_bindings "m" "--pattern-name markdown-url" "Markdown URLs"
 # prefix + t/T + p searches for absolute & relative paths
-setup_pattern_bindings "p" "--pattern-name path"
+setup_pattern_bindings "p" "--pattern-name path" "file paths"
 # prefix + t/T + P searches for hex numbers: 0xbedead
-setup_pattern_bindings "P" "--pattern-name pointer-address"
+setup_pattern_bindings "P" "--pattern-name pointer-address" "pointer addresses"
 # prefix + t/T + q searches for strings inside single|double|backticks
-setup_pattern_bindings "q" "-x quoted-single -x quoted-double -x quoted-backtick"
+setup_pattern_bindings "q" "-x quoted-single -x quoted-double -x quoted-backtick" "quoted strings"
 # prefix + t/T + u searches for URLs
-setup_pattern_bindings "u" "--pattern-name url"
+setup_pattern_bindings "u" "--pattern-name url" "URLs"
 # prefix + t/T + U searches for UUIDs
-setup_pattern_bindings "U" "--pattern-name uuid"
+setup_pattern_bindings "U" "--pattern-name uuid" "UUIDs"
 # prefix + t/T + v searches for version numbers
-setup_pattern_bindings "v" "--pattern-name version"
+setup_pattern_bindings "v" "--pattern-name version" "version numbers"
 # prefix + t/T + 4 searches for IPV4
-setup_pattern_bindings "4" "--pattern-name ipv4"
+setup_pattern_bindings "4" "--pattern-name ipv4" "IPv4 addresses"
 # prefix + t/T + 6 searches for IPV6
-setup_pattern_bindings "6" "--pattern-name ipv6"
+setup_pattern_bindings "6" "--pattern-name ipv6" "IPv6 addresses"
 # prefix + t/T + Space searches for all known patterns (noisy and potentially slower)
-setup_pattern_bindings "space" "--all-patterns"
+setup_pattern_bindings "space" "--all-patterns" "all patterns"
+
+# prefix + t/T + ? lists the active pattern bindings and their descriptions
+setup_help_binding "${keytable}" "${keyswitch}"
+setup_help_binding "${keytable_history}" "${keyswitch_history}"
+
+# prefix + t + / prompts for a pattern and search for it (visible area)
+tmux bind-key -N "custom regex (prompted)" -T "${keytable}" "/" command-prompt -p "search:" "new-window -d -n '${window_name}' '${BINARY}' run --window-name '${window_name}' --clipboard-exe '${clipboard_exe}' $(build_common_options visible-area) --custom-pattern %%"
+
+# prefix + T + / prompts for a pattern and search for it (entire history)
+tmux bind-key -N "custom regex (prompted)" -T "${keytable_history}" "/" command-prompt -p "search (history):" "new-window -d -n '${window_name}' '${BINARY}' run --window-name '${window_name}' --clipboard-exe '${clipboard_exe}' $(build_common_options entire-history) --custom-pattern %%"
 
 # Process user-defined bindings (must come after defaults to allow overrides)
 setup_user_bindings
-
-# prefix + t + / prompts for a pattern and search for it (visible area)
-tmux bind-key -T "${keytable}" "/" command-prompt -p "search:" "new-window -d -n '${window_name}' '${BINARY}' run --window-name '${window_name}' --clipboard-exe '${clipboard_exe}' $(build_common_options visible-area) --custom-pattern %%"
-
-# prefix + T + / prompts for a pattern and search for it (entire history)
-tmux bind-key -T "${keytable_history}" "/" command-prompt -p "search (history):" "new-window -d -n '${window_name}' '${BINARY}' run --window-name '${window_name}' --clipboard-exe '${clipboard_exe}' $(build_common_options entire-history) --custom-pattern %%"
