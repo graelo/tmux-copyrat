@@ -174,9 +174,11 @@ fn has_standalone_lead(lines: &[&str], raw_span: &RawSpan<'_>, lead: char) -> bo
         return false;
     }
 
-    UnicodeSegmentation::graphemes(suffix, true)
-        .next()
-        .is_some_and(|cluster| cluster.len() == 1 && cluster.as_bytes()[0] == lead as u8)
+    // Segment the full line so a cluster that starts before the capture (for
+    // example a Prepend character) also disqualifies the leading key.
+    UnicodeSegmentation::grapheme_indices(*line, true)
+        .find(|(start, _)| *start == x)
+        .is_some_and(|(_, cluster)| cluster.len() == 1 && cluster.as_bytes()[0] == lead as u8)
 }
 
 /// Choose the minimum revocations for one alphabet. Units are in document
@@ -453,6 +455,27 @@ mod tests {
         assert_eq!(assignments[0].hint, "a");
         assert_eq!(assignments[1].kind, HintKind::Natural);
         assert_eq!(assignments[1].hint, "b");
+    }
+
+    #[test]
+    fn prepend_character_before_capture_disqualifies_natural_hint() {
+        let lines = ["\u{600}8", "9"];
+        let raw_spans = vec![
+            raw_span("8", "\u{600}".len() as i32, 0),
+            raw_span("9", 0, 1),
+        ];
+        let assignments = associate_hints(
+            &lines,
+            &raw_spans,
+            &Alphabet("abcd".to_string()),
+            false,
+            false,
+        );
+
+        assert_eq!(assignments[0].kind, HintKind::Generated);
+        assert_eq!(assignments[0].hint, "a");
+        assert_eq!(assignments[1].kind, HintKind::Natural);
+        assert_eq!(assignments[1].hint, "9");
     }
 
     #[test]
