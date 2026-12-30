@@ -90,7 +90,8 @@ The standalone binaries accept `--natural-hints`. Natural hints are one
 printable ASCII character; collisions, reserved keys, uppercase leads, and
 ambiguous graphemes use generated hints. If natural hints reduce capacity,
 Copyrat revokes only as many as needed before considering the `longest`
-alphabet. See [CONFIGURATION.md] for details.
+alphabet. In both modes, `surround` wrappers are dropped when the decorated hint
+would exceed its match. See [CONFIGURATION.md] for details.
 
 ## Standalone Binary
 

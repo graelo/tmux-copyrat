@@ -562,27 +562,39 @@ impl<'a> ViewController<'a> {
         }
     }
 
-    /// Return the columns available before the next match and the row ending.
+    /// Return the columns available before the next match on this visual row,
+    /// or before the terminal row edge when there is no such neighbor.
     fn available_hint_width(
         &self,
         span_index: usize,
-        span: &textbuf::Span<'a>,
         screen_x: usize,
+        content_row: usize,
     ) -> usize {
-        let line = self.model.lines[span.y as usize];
-        let start = span.x as usize;
-        let next_x = self
-            .model
-            .spans
-            .get(span_index + 1)
-            .filter(|next| next.y == span.y)
-            .map(|next| next.x as usize)
-            .unwrap_or(line.len());
-        let start_column = display_width(&line[..start], DEFAULT_TAB_WIDTH);
-        let next_column = display_width(&line[..next_x], DEFAULT_TAB_WIDTH);
         let row_remaining = self.term_width as usize - screen_x;
+        let Some(next) = self.model.spans.get(span_index + 1) else {
+            return row_remaining;
+        };
+        let (next_x, next_y) = self.adjusted_span_position(next);
+        let (next_screen_x, next_content_row) = self.map_coords_to_wrapped_space(next_x, next_y);
 
-        row_remaining.min(next_column.saturating_sub(start_column))
+        if next_content_row == content_row {
+            row_remaining.min(next_screen_x.saturating_sub(screen_x))
+        } else {
+            row_remaining
+        }
+    }
+
+    fn surround_overflows_match(
+        &self,
+        span: &textbuf::Span<'a>,
+        style: &Option<HintStyle>,
+    ) -> bool {
+        if !matches!(style, Some(HintStyle::Surround(_, _))) {
+            return false;
+        }
+        let decorated_width =
+            display_width(&span.hint, DEFAULT_TAB_WIDTH) + Self::hint_decoration_width(style);
+        decorated_width > self.span_display_width(span)
     }
 
     /// Find a safe offset in natural-hint mode. If the preferred alignment
@@ -592,11 +604,12 @@ impl<'a> ViewController<'a> {
         span_index: usize,
         span: &textbuf::Span<'a>,
         screen_x: usize,
+        content_row: usize,
         style: &Option<HintStyle>,
     ) -> Option<usize> {
         let overlay_width =
             display_width(&span.hint, DEFAULT_TAB_WIDTH) + Self::hint_decoration_width(style);
-        let available = self.available_hint_width(span_index, span, screen_x);
+        let available = self.available_hint_width(span_index, screen_x, content_row);
         if overlay_width > available {
             return None;
         }
@@ -654,19 +667,32 @@ impl<'a> ViewController<'a> {
         {
             effective_style = &no_style;
         }
+        if self.surround_overflows_match(span, effective_style) {
+            effective_style = &no_style;
+        }
 
+        let overlay_width = display_width(&span.hint, DEFAULT_TAB_WIDTH)
+            + Self::hint_decoration_width(effective_style);
         let offset = if self.model.natural_hints {
-            let mut offset = self.safe_hint_offset(span_index, span, screen_x, effective_style);
+            let mut offset =
+                self.safe_hint_offset(span_index, span, screen_x, content_row, effective_style);
             if offset.is_none() && matches!(effective_style, Some(HintStyle::Surround(_, _))) {
                 effective_style = &no_style;
-                offset = self.safe_hint_offset(span_index, span, screen_x, effective_style);
+                offset =
+                    self.safe_hint_offset(span_index, span, screen_x, content_row, effective_style);
             }
             offset
         } else {
             Some(match self.hint_alignment {
                 HintAlignment::Leading => 0,
                 HintAlignment::Trailing if text.contains('\t') => {
-                    trailing_hint_offset_for_width(self.span_display_width(span), &span.hint)
+                    trailing_hint_offset_for_width(self.span_display_width(span), overlay_width)
+                }
+                HintAlignment::Trailing if Self::hint_decoration_width(effective_style) > 0 => {
+                    trailing_hint_offset_for_width(
+                        display_width(text, DEFAULT_TAB_WIDTH),
+                        overlay_width,
+                    )
                 }
                 HintAlignment::Trailing => trailing_hint_offset(text, &span.hint),
             })
@@ -1061,12 +1087,15 @@ fn display_width(s: &str, tab_width: usize) -> usize {
 /// Compute a trailing hint offset without underflowing when the hint is wider
 /// than its match. Both values are terminal columns, not UTF-8 byte counts.
 fn trailing_hint_offset(text: &str, hint: &str) -> usize {
-    trailing_hint_offset_for_width(display_width(text, DEFAULT_TAB_WIDTH), hint)
+    trailing_hint_offset_for_width(
+        display_width(text, DEFAULT_TAB_WIDTH),
+        display_width(hint, DEFAULT_TAB_WIDTH),
+    )
 }
 
-/// Variant for callers that already measured the match at its screen position.
-fn trailing_hint_offset_for_width(text_width: usize, hint: &str) -> usize {
-    text_width.saturating_sub(display_width(hint, DEFAULT_TAB_WIDTH))
+/// Variant for callers that already measured the match and overlay widths.
+fn trailing_hint_offset_for_width(text_width: usize, overlay_width: usize) -> usize {
+    text_width.saturating_sub(overlay_width)
 }
 
 /// Compute each line's actual y position and size if displayed in a terminal of width
@@ -1274,7 +1303,99 @@ mod tests {
         ui.render_span(&mut last, 2, SpanState::Normal);
         let last = String::from_utf8(last).unwrap();
         assert!(last.contains('Z'));
-        assert!(!last.contains("bb"));
+        assert!(last.contains("bb"));
+
+        let narrow_ui = test_ui(
+            &model,
+            &colors,
+            &alignment,
+            Some(HintStyle::Surround('{', '}')),
+            5,
+        );
+        let mut narrow = vec![];
+        narrow_ui.render_span(&mut narrow, 2, SpanState::Normal);
+        let narrow = String::from_utf8(narrow).unwrap();
+        assert!(narrow.contains('Z'));
+        assert!(!narrow.contains("bb"));
+    }
+
+    #[test]
+    fn natural_mode_hides_a_pair_that_would_touch_the_next_match() {
+        let lines = ["XYZ"];
+        let alphabet = alphabet::Alphabet("ab".to_string());
+        let custom = [CustomPattern::from_str(r"([A-Z])").unwrap()];
+        let model = textbuf::Model::new_with_hint_mode(
+            &lines,
+            &alphabet,
+            false,
+            &[],
+            &custom,
+            false,
+            false,
+            true,
+        );
+        let colors = test_colors();
+        let alignment = HintAlignment::Trailing;
+        let ui = test_ui(&model, &colors, &alignment, None, 80);
+
+        let mut middle = vec![];
+        ui.render_span(&mut middle, 1, SpanState::Normal);
+        let middle = String::from_utf8(middle).unwrap();
+        assert!(middle.contains('Y'));
+        assert!(!middle.contains("ba"));
+
+        let mut last = vec![];
+        ui.render_span(&mut last, 2, SpanState::Normal);
+        let last = String::from_utf8(last).unwrap();
+        assert!(last.contains("bb"));
+    }
+
+    #[test]
+    fn generated_surround_drops_wrappers_that_exceed_the_match() {
+        let lines = ["X"];
+        let alphabet = alphabet::Alphabet("abc".to_string());
+        let custom = [CustomPattern::from_str(r"([A-Z])").unwrap()];
+        let model = textbuf::Model::new(&lines, &alphabet, false, &[], &custom, false, false);
+        let colors = test_colors();
+        let alignment = HintAlignment::Leading;
+        let ui = test_ui(
+            &model,
+            &colors,
+            &alignment,
+            Some(HintStyle::Surround('{', '}')),
+            80,
+        );
+
+        let mut writer = vec![];
+        ui.render_span(&mut writer, 0, SpanState::Normal);
+        let output = String::from_utf8(writer).unwrap();
+        assert!(output.contains('a'));
+        assert!(!output.contains('{'));
+        assert!(!output.contains('}'));
+    }
+
+    #[test]
+    fn generated_surround_trailing_offset_includes_wrappers() {
+        let lines = ["abc"];
+        let alphabet = alphabet::Alphabet("abc".to_string());
+        let custom = [CustomPattern::from_str(r"(abc)").unwrap()];
+        let model = textbuf::Model::new(&lines, &alphabet, false, &[], &custom, false, false);
+        let colors = test_colors();
+        let alignment = HintAlignment::Trailing;
+        let ui = test_ui(
+            &model,
+            &colors,
+            &alignment,
+            Some(HintStyle::Surround('{', '}')),
+            80,
+        );
+
+        let mut writer = vec![];
+        ui.render_span(&mut writer, 0, SpanState::Normal);
+        let output = String::from_utf8(writer).unwrap();
+        assert!(output.contains("{a}"));
+        assert!(output.contains(&cursor::Goto(1, 1).to_string()));
+        assert!(!output.contains(&cursor::Goto(3, 1).to_string()));
     }
 
     #[test]

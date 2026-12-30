@@ -153,8 +153,9 @@ natural hints needed, in deterministic document order. It considers the
 remaining overflow matches stay navigable without a hint overlay.
 
 Natural hints always render at the leading edge and omit `surround` decorations.
-Generated overlays are reduced or omitted when they cannot fit without touching
-a neighboring match. The standalone binaries support the same behavior through
+Generated overlays in natural-hint mode are reduced or omitted when they cannot
+fit before the next match on the same visual row or the terminal row edge. The
+standalone binaries support the same behavior through
 `--natural-hints`. An explicit CLI flag takes precedence over a false tmux
 option; `--ignore-tmux-options` ignores the tmux setting but not the CLI flag.
 
@@ -170,6 +171,10 @@ set -g @copyrat-hint-style "bold"
 # Characters for surround style (exactly 2 chars)
 set -g @copyrat-hint-surroundings "[]"
 ```
+
+In both hint modes, `surround` wrappers are omitted when the decorated hint
+would be wider than its match; the bare hint remains visible. Retained wrappers
+are included in trailing-offset calculations.
 
 If you don't want a keyswitch at all, you'll have to create your own bindings,
 as described in
