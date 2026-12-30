@@ -18,6 +18,12 @@ and this project adheres to
 - Raise the minimum supported tmux version from 3.0 to 3.1 for key-binding
   descriptions
 
+### Fixed
+
+- The `sha` pattern no longer matches uppercase words such as `LICENSE`, and no
+  longer includes the bracket in `[main 5246ddf]`; the `ipv6` and `email`
+  patterns had the same kind of character range
+
 ## [0.9.2] - 2026-12-06
 
 ### Changed

@@ -37,7 +37,10 @@ pub(super) const PATTERNS: [(&str, &str); 21] = [
         "url",
         r#"((https?://|git@|git://|ssh://|s3://|gs://|ftp://|file:///)[^ '"`\(\)\[\]\{\}>]+)"#,
     ),
-    ("email", r"\b([A-z0-9._%+-]+@[A-z0-9.-]+\.[A-z]{2,})\b"),
+    (
+        "email",
+        r"\b([A-Za-z0-9._%+-]+(?:\[bot\])?@[A-Za-z0-9.-]+\.[A-Za-z]{2,})\b",
+    ),
     ("diff-a", r"--- a/([^ ]+)"),
     ("diff-b", r"\+\+\+ b/([^ ]+)"),
     ("docker", r"sha256:([0-9a-f]{64})"),
@@ -52,9 +55,9 @@ pub(super) const PATTERNS: [(&str, &str); 21] = [
         r"(v?\d{1,4}\.\d{1,4}(\.\d{1,4})?(-(alpha|beta|rc)(\.\d)?)?)[^.0-9s]",
     ),
     ("ipfs", r"(Qm[0-9a-zA-Z]{44})"),
-    ("sha", r"([0-9A-f]{7,40})"),
+    ("sha", r"([0-9a-fA-F]{7,40})"),
     ("ipv4", r"(\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3})"),
-    ("ipv6", r"([A-f0-9:]+:+[A-f0-9:]+[%\w\d]+)"),
+    ("ipv6", r"([a-fA-F0-9:\[\]]+:+[a-fA-F0-9:\[\]]+[%\w\d]+)"),
     ("pointer-address", r"(0x[0-9a-fA-F]+)"),
     (
         "datetime",

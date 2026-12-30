@@ -230,6 +230,32 @@ mod tests {
     }
 
     #[test]
+    fn uppercase_words_are_not_shas() {
+        let buffer = "LICENSE MANIFEST\n[main 5246ddf] lorem FD70B5695";
+        let lines = buffer.split('\n').collect::<Vec<_>>();
+        let use_all_patterns = true;
+        let named_pat = vec![];
+        let custom = vec![];
+        let alphabet = Alphabet("abcd".to_string());
+        let reverse = false;
+        let unique_hint = false;
+        let spans = Model::new(
+            &lines,
+            &alphabet,
+            use_all_patterns,
+            &named_pat,
+            &custom,
+            reverse,
+            unique_hint,
+        )
+        .spans;
+
+        assert_eq!(spans.len(), 2);
+        assert_eq!(spans[0].text, "5246ddf");
+        assert_eq!(spans[1].text, "FD70B5695");
+    }
+
+    #[test]
     fn match_ipv4s() {
         let buffer = "Lorem ipsum 127.0.0.1 lorem\n Lorem 255.255.10.255 lorem 127.0.0.1 lorem";
         let lines = buffer.split('\n').collect::<Vec<_>>();
@@ -288,6 +314,32 @@ mod tests {
         );
         assert_eq!(spans.get(2).unwrap().text, "fe80::2:1");
         assert_eq!(spans.get(3).unwrap().text, "fe80:22:312:fe::1%eth0");
+    }
+
+    #[test]
+    fn uppercase_words_are_not_ipv6s() {
+        let buffer = "KEY:VALUE\nlorem [::1]:8080 lorem FE80::2:202:FE4";
+        let lines = buffer.split('\n').collect::<Vec<_>>();
+        let use_all_patterns = true;
+        let named_pat = vec![];
+        let custom = vec![];
+        let alphabet = Alphabet("abcd".to_string());
+        let reverse = false;
+        let unique_hint = false;
+        let spans = Model::new(
+            &lines,
+            &alphabet,
+            use_all_patterns,
+            &named_pat,
+            &custom,
+            reverse,
+            unique_hint,
+        )
+        .spans;
+
+        assert_eq!(spans.len(), 2);
+        assert_eq!(spans[0].text, "[::1]:8080");
+        assert_eq!(spans[1].text, "FE80::2:202:FE4");
     }
 
     #[test]
@@ -390,6 +442,60 @@ mod tests {
         assert_eq!(
             spans.get(1).unwrap().text,
             "john@server.department.company.com"
+        );
+    }
+
+    #[test]
+    fn brackets_are_not_part_of_emails() {
+        let buffer = "lorem[first_last@example.com] [john@example.com][lorem]";
+        let lines = buffer.split('\n').collect::<Vec<_>>();
+        let use_all_patterns = true;
+        let named_pat = vec![];
+        let custom = vec![];
+        let alphabet = Alphabet("abcd".to_string());
+        let reverse = false;
+        let unique_hint = false;
+        let spans = Model::new(
+            &lines,
+            &alphabet,
+            use_all_patterns,
+            &named_pat,
+            &custom,
+            reverse,
+            unique_hint,
+        )
+        .spans;
+
+        assert_eq!(spans.len(), 2);
+        assert_eq!(spans[0].text, "first_last@example.com");
+        assert_eq!(spans[1].text, "john@example.com");
+    }
+
+    #[test]
+    fn match_github_bot_emails() {
+        let buffer = "lorem <12345678+lorem-bot[bot]@users.noreply.github.com>";
+        let lines = buffer.split('\n').collect::<Vec<_>>();
+        let use_all_patterns = true;
+        let named_pat = vec![];
+        let custom = vec![];
+        let alphabet = Alphabet("abcd".to_string());
+        let reverse = false;
+        let unique_hint = false;
+        let spans = Model::new(
+            &lines,
+            &alphabet,
+            use_all_patterns,
+            &named_pat,
+            &custom,
+            reverse,
+            unique_hint,
+        )
+        .spans;
+
+        assert_eq!(spans.len(), 1);
+        assert_eq!(
+            spans[0].text,
+            "12345678+lorem-bot[bot]@users.noreply.github.com"
         );
     }
 
