@@ -93,6 +93,15 @@ Copyrat revokes only as many as needed before considering the `longest`
 alphabet. In both modes, `surround` wrappers are dropped when the decorated hint
 would exceed its match. See [CONFIGURATION.md] for details.
 
+For example, with natural hints enabled:
+
+```text
+8231c43  →  hint `8`
+0ddeeee  →  hint `0`
+```
+
+Type the leading character you see to select a match.
+
 ## Standalone Binary
 
 `copyrat` reads from stdin and writes the selected span to stdout:
