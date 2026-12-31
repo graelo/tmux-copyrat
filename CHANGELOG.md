@@ -8,8 +8,13 @@ and this project adheres to
 
 ## [Unreleased]
 
+## [0.10.0] - 2026-12-31
+
 ### Added
 
+- Add opt-in natural hints via `--natural-hints` and
+  `@copyrat-natural-hints`, using unique leading characters as one-character
+  hints with generated fallbacks
 - Add `prefix + t + ?` and `prefix + T + ?` help bindings listing active
   pattern bindings and their descriptions, including user-defined bindings
 
@@ -17,12 +22,18 @@ and this project adheres to
 
 - Raise the minimum supported tmux version from 3.0 to 3.1 for key-binding
   descriptions
+- Bump pinned GitHub Actions, including `actions/create-github-app-token` to
+  v3.5.0
 
 ### Fixed
 
-- The `sha` pattern no longer matches uppercase words such as `LICENSE`, and no
-  longer includes the bracket in `[main 5246ddf]`; the `ipv6` and `email`
-  patterns had the same kind of character range
+- Correct `A-f` and `A-z` ranges in `sha`, `ipv6`, and `email`: uppercase words
+  such as `LICENSE` and the bracket in `[main 5246ddf]` no longer match, while
+  bracketed IPv6 literals and GitHub bot email addresses remain supported
+- Deduplicate alphabet keys so `longest` no longer emits duplicate `~` hints
+- Correct natural-hint eligibility across full-line graphemes and hint
+  placement for tabs, surround decorations, and adjacent matches
+- Prevent trailing-offset underflow when a hint is wider than its match
 
 ## [0.9.2] - 2026-12-06
 
@@ -226,7 +237,8 @@ and this project adheres to
 - Initial scrollback history support
 - Viewport scrolling with PageUp/PageDown
 
-[Unreleased]: https://github.com/graelo/tmux-copyrat/compare/v0.9.2...HEAD
+[Unreleased]: https://github.com/graelo/tmux-copyrat/compare/v0.10.0...HEAD
+[0.10.0]: https://github.com/graelo/tmux-copyrat/compare/v0.9.2...v0.10.0
 [0.9.2]: https://github.com/graelo/tmux-copyrat/compare/v0.9.1...v0.9.2
 [0.9.1]: https://github.com/graelo/tmux-copyrat/compare/v0.9.0...v0.9.1
 [0.9.0]: https://github.com/graelo/tmux-copyrat/compare/v0.8.6...v0.9.0
