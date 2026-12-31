@@ -4,20 +4,23 @@ use regex::Regex;
 use sequence_trie::SequenceTrie;
 
 use super::alphabet::Alphabet;
+use super::natural;
 use super::raw_span::RawSpan;
 use super::regexes::{CustomPattern, EXCLUDE_REGEXES, NamedPattern, PATTERN_REGEXES};
-use super::span::Span;
+use super::span::{HintKind, Span};
 
 /// Holds parsed lines, matched spans with hints, and a lookup trie for
 /// fast hint resolution.
 pub struct Model<'a> {
     pub lines: &'a [&'a str],
     pub reverse: bool,
+    pub natural_hints: bool,
     pub spans: Vec<Span<'a>>,
     pub lookup_trie: SequenceTrie<char, usize>,
 }
 
 impl<'a> Model<'a> {
+    /// Build a model using generated-hint mode, the default assignment strategy.
     pub fn new(
         lines: &'a [&'a str],
         alphabet: &'a Alphabet,
@@ -27,25 +30,88 @@ impl<'a> Model<'a> {
         reverse: bool,
         unique_hint: bool,
     ) -> Model<'a> {
-        let mut raw_spans =
-            find_raw_spans(lines, named_patterns, custom_patterns, use_all_patterns);
+        Self::new_impl(
+            lines,
+            alphabet,
+            use_all_patterns,
+            named_patterns,
+            custom_patterns,
+            reverse,
+            unique_hint,
+            false,
+        )
+    }
 
-        if reverse {
-            raw_spans.reverse();
-        }
+    /// Build a model with an explicit choice between generated and natural hints.
+    #[allow(clippy::too_many_arguments)]
+    pub fn new_with_hint_mode(
+        lines: &'a [&'a str],
+        alphabet: &'a Alphabet,
+        use_all_patterns: bool,
+        named_patterns: &'a [NamedPattern],
+        custom_patterns: &'a [CustomPattern],
+        reverse: bool,
+        unique_hint: bool,
+        natural_hints: bool,
+    ) -> Model<'a> {
+        Self::new_impl(
+            lines,
+            alphabet,
+            use_all_patterns,
+            named_patterns,
+            custom_patterns,
+            reverse,
+            unique_hint,
+            natural_hints,
+        )
+    }
 
-        let mut spans = associate_hints(&raw_spans, alphabet, unique_hint);
+    #[allow(clippy::too_many_arguments)]
+    fn new_impl(
+        lines: &'a [&'a str],
+        alphabet: &'a Alphabet,
+        use_all_patterns: bool,
+        named_patterns: &'a [NamedPattern],
+        custom_patterns: &'a [CustomPattern],
+        reverse: bool,
+        unique_hint: bool,
+        natural_hints: bool,
+    ) -> Model<'a> {
+        let raw_spans = find_raw_spans(lines, named_patterns, custom_patterns, use_all_patterns);
 
-        if reverse {
-            spans.reverse();
-        }
+        let spans = if natural_hints {
+            let assignments =
+                natural::associate_hints(lines, &raw_spans, alphabet, unique_hint, reverse);
+            raw_spans
+                .iter()
+                .zip(assignments)
+                .map(|(raw_span, assignment)| Span {
+                    x: raw_span.x,
+                    y: raw_span.y,
+                    pattern: raw_span.pattern,
+                    text: raw_span.text,
+                    hint: assignment.hint,
+                    hint_kind: assignment.kind,
+                })
+                .collect()
+        } else {
+            let mut ordered_spans = raw_spans;
+            if reverse {
+                ordered_spans.reverse();
+            }
+            let mut spans = associate_generated_hints(&ordered_spans, alphabet, unique_hint);
+            if reverse {
+                spans.reverse();
+            }
+            spans
+        };
 
         let lookup_trie = build_lookup_trie(&spans);
 
         Model {
-            // buffer,
             lines,
             reverse,
+            natural_hints,
             spans,
             lookup_trie,
         }
@@ -168,7 +234,7 @@ fn find_raw_spans<'a>(
 /// If `unique` is `true`, all duplicate spans will have the same hint.
 /// For copying text spans, this seems easier and more natural.
 /// If `unique` is `false`, duplicate spans will have their own hint.
-fn associate_hints<'a>(
+fn associate_generated_hints<'a>(
     raw_spans: &[RawSpan<'a>],
     alphabet: &'a Alphabet,
     unique: bool,
@@ -195,6 +261,7 @@ fn associate_hints<'a>(
                 pattern: raw_span.pattern,
                 text: raw_span.text,
                 hint: hint.to_string(),
+                hint_kind: HintKind::Generated,
             });
         }
     } else {
@@ -209,6 +276,7 @@ fn associate_hints<'a>(
                 pattern: raw_span.pattern,
                 text: raw_span.text,
                 hint: hint.to_string(),
+                hint_kind: HintKind::Generated,
             });
         }
     }
@@ -223,6 +291,9 @@ fn build_lookup_trie<'a>(spans: &'a [Span<'a>]) -> SequenceTrie<char, usize> {
     let mut trie = SequenceTrie::new();
 
     for (index, span) in spans.iter().enumerate() {
+        if span.hint_kind == HintKind::Absent {
+            continue;
+        }
         let hint_chars = span.hint.chars().collect::<Vec<char>>();
 
         // no need to insert twice the same hint
@@ -232,4 +303,35 @@ fn build_lookup_trie<'a>(spans: &'a [Span<'a>]) -> SequenceTrie<char, usize> {
     }
 
     trie
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn span(hint: &str, kind: HintKind) -> Span<'static> {
+        Span {
+            x: 0,
+            y: 0,
+            pattern: "custom",
+            text: "text",
+            hint: hint.to_string(),
+            hint_kind: kind,
+        }
+    }
+
+    #[test]
+    fn lookup_trie_skips_absent_hints_and_keeps_first_shared_representative() {
+        let spans = vec![
+            span("a", HintKind::Generated),
+            span("", HintKind::Absent),
+            span("a", HintKind::Generated),
+            span("8", HintKind::Natural),
+        ];
+        let trie = build_lookup_trie(&spans);
+
+        assert_eq!(trie.get(&vec!['a']), Some(&0));
+        assert_eq!(trie.get(&vec!['8']), Some(&3));
+        assert_eq!(trie.get(&vec![]), None);
+    }
 }

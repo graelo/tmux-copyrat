@@ -55,6 +55,10 @@ pub struct Config {
     #[arg(short, long, action = ArgAction::SetTrue)]
     pub unique_hint: bool,
 
+    /// Use a unique leading character from the match as its hint when possible.
+    #[arg(long, action = ArgAction::SetTrue)]
+    pub natural_hints: bool,
+
     /// Move focus back to first/last span.
     #[arg(short = 'w', long, action = ArgAction::SetTrue)]
     pub focus_wrap_around: bool,

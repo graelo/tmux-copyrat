@@ -28,6 +28,7 @@ regex = "1.6"
 sequence_trie = "0.3.6"
 termion = "4"
 thiserror = "2"
+unicode-segmentation = "1"
 unicode-width = "0.2"
 
 [profile.release]

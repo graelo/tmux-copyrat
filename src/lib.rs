@@ -31,7 +31,7 @@ pub type Result<T> = std::result::Result<T, Error>;
 ///
 /// Maybe the decision to take ownership of the buffer is a bit bold.
 pub fn run(lines: &[&str], opt: &config::basic::Config) -> Option<ui::Selection> {
-    let model = textbuf::Model::new(
+    let model = textbuf::Model::new_with_hint_mode(
         lines,
         &opt.alphabet,
         opt.use_all_patterns,
@@ -39,6 +39,7 @@ pub fn run(lines: &[&str], opt: &config::basic::Config) -> Option<ui::Selection>
         &opt.custom_patterns,
         opt.reverse,
         opt.unique_hint,
+        opt.natural_hints,
     );
 
     if model.spans.is_empty() {

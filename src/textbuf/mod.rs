@@ -1,12 +1,13 @@
 pub(crate) mod alphabet;
 mod model;
+mod natural;
 mod raw_span;
 pub(crate) mod regexes;
 mod span;
 
 pub use model::Model;
 pub use regexes::CustomPattern;
-pub use span::Span;
+pub use span::{HintKind, Span};
 
 #[cfg(test)]
 mod tests {

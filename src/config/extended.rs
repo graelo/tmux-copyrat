@@ -86,6 +86,9 @@ impl ConfigExt {
                     "@copyrat-unique-hint" => {
                         inner.unique_hint = value.parse::<bool>()?;
                     }
+                    "@copyrat-natural-hints" => {
+                        inner.natural_hints = value.parse::<bool>()?;
+                    }
                     "@copyrat-focus-wrap-around" => {
                         inner.focus_wrap_around = value.parse::<bool>()?
                     }

@@ -33,6 +33,7 @@ apply changes.
 | `@copyrat-alphabet`          | `dvorak`      | Hint character set                             |
 | `@copyrat-reverse`           | `true`        | Assign hints bottom-up                         |
 | `@copyrat-unique-hint`       | `true`        | Same hint for identical text                   |
+| `@copyrat-natural-hints`     | `false`       | Use unique leading characters as hints         |
 | `@copyrat-focus-wrap-around` | `false`       | Wrap focus at first/last match                 |
 | `@copyrat-hint-alignment`    | `leading`     | Hint position: `leading`, `center`, `trailing` |
 | `@copyrat-hint-style`        |               | `bold`, `italic`, `underline`, `surround`      |
@@ -130,6 +131,34 @@ set -g @copyrat-unique-hint "true"
 set -g @copyrat-focus-wrap-around "true"
 ```
 
+### Natural Hints (Opt-in)
+
+Generated-hint mode is the default. Natural-hint mode is a separate,
+opt-in alternative:
+
+```tmux
+set -g @copyrat-natural-hints "true"
+```
+
+A match can then use its leading character as a one-character hint when that
+character is unique among eligible matches. For example, `8231c43` can keep its
+visible `8` as the hint. Eligible keys are printable ASCII, excluding uppercase
+letters, `n`, `y`, and characters that are part of a larger grapheme. Every
+member of a collision group receives a generated hint instead.
+
+Natural hints can reduce the number of available prefix-free hints. Copyrat
+first tries the configured alphabet and revokes only the minimum number of
+natural hints needed, in deterministic document order. It considers the
+`longest` alphabet only if the configured alphabet still cannot fit. Any
+remaining overflow matches stay navigable without a hint overlay.
+
+Natural hints always render at the leading edge and omit `surround` decorations.
+Generated overlays in natural-hint mode are reduced or omitted when they cannot
+fit before the next match on the same visual row or the terminal row edge. The
+standalone binaries support the same behavior through `--natural-hints`. Like
+other tmux-backed options, the tmux value is applied after CLI parsing. Use
+`--ignore-tmux-options` to prevent that override.
+
 ### Hint Appearance
 
 ```tmux
@@ -142,6 +171,10 @@ set -g @copyrat-hint-style "bold"
 # Characters for surround style (exactly 2 chars)
 set -g @copyrat-hint-surroundings "[]"
 ```
+
+In both hint modes, `surround` wrappers are omitted when the decorated hint
+would be wider than its match; the bare hint remains visible. Retained wrappers
+are included in trailing-offset calculations.
 
 If you don't want a keyswitch at all, you'll have to create your own bindings,
 as described in
