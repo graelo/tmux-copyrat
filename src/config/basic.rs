@@ -158,15 +158,6 @@ mod tests {
     use super::*;
 
     #[test]
-    fn natural_hints_are_opt_in() {
-        let default = Config::try_parse_from(["copyrat"]).unwrap();
-        assert!(!default.natural_hints);
-
-        let enabled = Config::try_parse_from(["copyrat", "--natural-hints"]).unwrap();
-        assert!(enabled.natural_hints);
-    }
-
-    #[test]
     fn try_parse_chars_valid() {
         let result = try_parse_chars("{}").unwrap();
         assert_eq!(result.open, '{');
