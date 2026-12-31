@@ -62,27 +62,14 @@ pub struct ConfigExt {
     pub basic_config: basic::Config,
 }
 
-fn apply_natural_hints_option(
-    config: &mut basic::Config,
-    from_cli: bool,
-    value: &str,
-) -> Result<()> {
-    if !from_cli {
-        config.natural_hints = value.parse::<bool>()?;
-    }
-    Ok(())
-}
-
 impl ConfigExt {
     /// Finalize the ConfigExt by merging the tmux options.
     pub fn build(mut self) -> Result<ConfigExt> {
         if !self.ignore_tmux_options {
             let tmux_options: HashMap<String, String> = tmux::get_options("@copyrat-")?;
 
-            // Override default values with those coming from tmux. An explicit
-            // CLI natural-hints flag takes precedence over a false tmux value.
+            // Override default values with those coming from tmux.
             let inner = &mut self.basic_config;
-            let natural_hints_from_cli = inner.natural_hints;
 
             for (name, value) in &tmux_options {
                 log::debug!("Processing tmux option: {name} = {value}");
@@ -100,7 +87,7 @@ impl ConfigExt {
                         inner.unique_hint = value.parse::<bool>()?;
                     }
                     "@copyrat-natural-hints" => {
-                        apply_natural_hints_option(inner, natural_hints_from_cli, value)?;
+                        inner.natural_hints = value.parse::<bool>()?;
                     }
                     "@copyrat-focus-wrap-around" => {
                         inner.focus_wrap_around = value.parse::<bool>()?
@@ -209,23 +196,6 @@ impl fmt::Display for OutputDestination {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use clap::Parser;
-
-    #[test]
-    fn natural_hints_cli_flag_beats_false_tmux_option() {
-        let mut config = basic::Config::try_parse_from(["copyrat", "--natural-hints"]).unwrap();
-
-        apply_natural_hints_option(&mut config, true, "false").unwrap();
-        assert!(config.natural_hints);
-    }
-
-    #[test]
-    fn natural_hints_tmux_option_applies_without_cli_flag() {
-        let mut config = basic::Config::try_parse_from(["copyrat"]).unwrap();
-
-        apply_natural_hints_option(&mut config, false, "true").unwrap();
-        assert!(config.natural_hints);
-    }
 
     #[test]
     fn test_output_destination_toggle() {

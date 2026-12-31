@@ -155,9 +155,9 @@ remaining overflow matches stay navigable without a hint overlay.
 Natural hints always render at the leading edge and omit `surround` decorations.
 Generated overlays in natural-hint mode are reduced or omitted when they cannot
 fit before the next match on the same visual row or the terminal row edge. The
-standalone binaries support the same behavior through
-`--natural-hints`. An explicit CLI flag takes precedence over a false tmux
-option; `--ignore-tmux-options` ignores the tmux setting but not the CLI flag.
+standalone binaries support the same behavior through `--natural-hints`. Like
+other tmux-backed options, the tmux value is applied after CLI parsing. Use
+`--ignore-tmux-options` to prevent that override.
 
 ### Hint Appearance
 

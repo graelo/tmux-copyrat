@@ -107,7 +107,8 @@ A unique printable ASCII leading character can be used as a one-character hint.
 Generated-hint mode remains the default. Collisions and ineligible leads use
 generated hints. If capacity is limited, only the minimum necessary natural
 hints are revoked before considering the longest alphabet. Natural hints omit
-surround decorations. An explicit CLI flag overrides a false tmux option.
+surround decorations. The tmux value is applied after CLI parsing, as with other
+tmux-backed options.
 .TP
 .BR \-w ", " \-\-focus\-wrap\-around
 Wrap focus navigation at first/last span.
