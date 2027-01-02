@@ -8,6 +8,11 @@ and this project adheres to
 
 ## [Unreleased]
 
+### Removed
+
+- Remove unused `rumdl` code-block tool configuration, including Python Ruff
+  lint and format entries
+
 ## [0.10.0] - 2026-12-31
 
 ### Added
